@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz do Regulamento Escolar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .option-btn { transition: all 0.2s ease-in-out; }
+    .shake { animation: shake 0.4s ease-in-out; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans text-slate-800">
+  <div id="app-root" class="min-h-screen flex items-center justify-center p-4"></div>
+
+  <script>
+    // DADOS DO QUIZ COM 30 PERGUNTAS EM 4 FORMATOS DIFERENTES
+    const quizData = {
+      title: "Regulamento Escolar: O Grande Desafio",
+      totalQuestions: 30,
+      questions: [
+        {
+          type: "multiple-choice",
+          number: 1,
+          question: "Qual é a composição do Conselho Pedagógico do Agrupamento, de acordo com o regulamento?",
+          options: [
+            { id: "A", text: "Apenas alunos delegados de turma e o Diretor." },
+            { id: "B", text: "Diretor, coordenadores de departamento e representantes de pais e pessoal não docente." },
+            { id: "C", text: "Exclusivamente por todos os professores titulares de turma." },
+            { id: "D", text: "Apenas o Diretor e os subdiretores do agrupamento." }
+          ],
+          correctAnswer: "B",
+          rationale: "O regulamento define esta estrutura de supervisão integrando as coordenações e os vários parceiros educativos (Pais e Assistentes)."
+        },
+        {
+          type: "true-false",
+          number: 2,
+          question: "O prazo estabelecido para a justificação de uma falta por parte do Encarregado de Educação é impreterivelmente no próprio dia em que a falta ocorre.",
+          correctAnswer: false,
+          rationale: "Falso. O prazo legal e estabelecido no regulamento é de até 3 dias úteis após o regresso/apresentação do aluno na escola."
+        },
+        {
+          type: "checkbox",
+          number: 3,
+          question: "De acordo com o Art.º 177.º, quais são as regras aplicáveis ao uso de equipamentos tecnológicos (como telemóveis) na sala de aula? (Selecione todas as corretas)",
+          options: [
+            { id: "A", text: "São totalmente proibidos em qualquer circunstância." },
+            { id: "B", text: "O seu uso, em regra, não é permitido em contexto de sala de aula." },
+            { id: "C", text: "Podem ser usados livremente, desde que estejam no silêncio." },
+            { id: "D", text: "Apenas podem ser usados quando o professor autoriza expressamente para fins pedagógicos." }
+          ],
+          correctAnswers: ["B", "D"],
+          rationale: "O regulamento restringe o uso livre para evitar distrações, mas acautela a sua utilização como ferramenta de aprendizagem quando orientada pelo docente."
+        },
+        {
+          type: "true-false",
+          number: 4,
+          question: "Se um aluno danificar intencionalmente material ou património da escola, a instituição assume os custos de reparação sem exigir nada ao aluno.",
+          correctAnswer: false,
+          rationale: "Falso. O aluno e/ou o seu Encarregado de Educação são obrigados a indemnizar a escola pelos danos causados intencionalmente."
+        },
+        {
+          type: "multiple-choice",
+          number: 5,
+          question: "Como é escolhido o Delegado de Turma?",
+          options: [
+            { id: "A", text: "Sorteio no primeiro dia de aulas." },
+            { id: "B", text: "Nomeação obrigatória pelo Diretor de Turma." },
+            { id: "C", text: "Eleição democrática pelos colegas de turma." },
+            { id: "D", text: "É sempre o aluno com a melhor média do ano anterior." }
+          ],
+          correctAnswer: "C",
+          rationale: "Este processo promove a cidadania e a representação democrática no seio da turma."
+        },
+        {
+          type: "matching",
+          number: 6,
+          question: "Faça a correspondência entre os intervenientes escolares e as suas principais funções:",
+          left: [
+            { id: "L1", text: "Diretor de Turma" },
+            { id: "L2", text: "Diretor do Agrupamento" },
+            { id: "L3", text: "Delegado de Turma" }
+          ],
+          right: [
+            { id: "R1", text: "Aplica suspensões sancionatórias" },
+            { id: "R2", text: "Representa a turma democraticamente" },
+            { id: "R3", text: "Articula a vida escolar com a família" }
+          ],
+          correctPairs: { "L1": "R3", "L2": "R1", "L3": "R2" },
+          rationale: "O Diretor de Turma é o elo de ligação; o Diretor do Agrupamento tem a competência disciplinar máxima; e o Delegado representa os pares."
+        },
+        {
+          type: "checkbox",
+          number: 7,
+          question: "Quais das seguintes opções são consideradas 'Medidas Disciplinares Corretivas'? (Selecione as corretas)",
+          options: [
+            { id: "A", text: "Suspensão da escola até 12 dias." },
+            { id: "B", text: "Repreensão registada." },
+            { id: "C", text: "Transferência de Escola." },
+            { id: "D", text: "Ordem de saída da sala de aula." }
+          ],
+          correctAnswers: ["B", "D"],
+          rationale: "A repreensão e a ordem de saída são medidas de caráter imediato/corretivo. As suspensões e transferências são 'Medidas Sancionatórias'."
+        },
+        {
+          type: "true-false",
+          number: 8,
+          question: "Na Biblioteca da escola, é permitido lanchar desde que os alunos mantenham o silêncio.",
+          correctAnswer: false,
+          rationale: "Falso. Por motivos de higiene e preservação do acervo, não é permitido consumir alimentos na biblioteca."
+        },
+        {
+          type: "multiple-choice",
+          number: 9,
+          question: "Qual o procedimento correto caso um aluno se atrase a chegar à aula?",
+          options: [
+            { id: "A", text: "Voltar para casa porque já não pode entrar." },
+            { id: "B", text: "Bater à porta, justificar o atraso e assumir a falta correspondente." },
+            { id: "C", text: "Entrar sem bater à porta para não fazer barulho." },
+            { id: "D", text: "Ficar escondido na casa de banho até à próxima aula." }
+          ],
+          correctAnswer: "B",
+          rationale: "É uma atitude cívica sujeitar-se à tolerância prevista no regulamento, justificando devidamente a interrupção da aula ao professor."
+        },
+        {
+          type: "true-false",
+          number: 10,
+          question: "Para que um aluno menor participe numa Visita de Estudo, a autorização escrita do Encarregado de Educação é estritamente obrigatória.",
+          correctAnswer: true,
+          rationale: "Verdadeiro. O consentimento escrito é exigido por questões de responsabilidade civil para saídas do recinto escolar."
+        },
+        {
+          type: "multiple-choice",
+          number: 11,
+          question: "O Seguro Escolar é ativado em que circunstâncias?",
+          options: [
+            { id: "A", text: "Quando o aluno parte o telemóvel ao fim-de-semana." },
+            { id: "B", text: "Em caso de acidente na atividade escolar ou no trajeto direto casa-escola-casa." },
+            { id: "C", text: "Se o aluno for roubado fora da escola." },
+            { id: "D", text: "Apenas se o acidente ocorrer na aula de Educação Física." }
+          ],
+          correctAnswer: "B",
+          rationale: "A cobertura protege o aluno no exercício da sua rotina escolar e trajeto normal associado."
+        },
+        {
+          type: "checkbox",
+          number: 12,
+          question: "Relativamente à entrada de pessoas externas à escola no recinto escolar, indique os passos obrigatórios: (Selecione todas)",
+          options: [
+            { id: "A", text: "Podem circular livremente pelos pavilhões." },
+            { id: "B", text: "Dirigir-se à portaria e identificar-se." },
+            { id: "C", text: "Aguardar autorização/encaminhamento." },
+            { id: "D", text: "Entrar com o carro pelo portão dos professores." }
+          ],
+          correctAnswers: ["B", "C"],
+          rationale: "A segurança escolar exige que todos os visitantes sejam devidamente identificados e encaminhados pelos assistentes operacionais."
+        },
+        {
+          type: "matching",
+          number: 13,
+          question: "Corresponda o local da escola ao seu principal objetivo/regra:",
+          left: [
+            { id: "L1", text: "Biblioteca" },
+            { id: "L2", text: "Refeitório" },
+            { id: "L3", text: "Portaria" }
+          ],
+          right: [
+            { id: "R1", text: "Marcação prévia e refeições" },
+            { id: "R2", text: "Controlo de acessos e segurança" },
+            { id: "R3", text: "Estudo, pesquisa e silêncio" }
+          ],
+          correctPairs: { "L1": "R3", "L2": "R1", "L3": "R2" },
+          rationale: "Cada espaço da escola tem funções específicas que requerem comportamentos adequados (silêncio, organização, identificação)."
+        },
+        {
+          type: "true-false",
+          number: 14,
+          question: "A escola é integralmente responsável pelo ressarcimento de furtos de bens de valor deixados no interior dos cacifos.",
+          correctAnswer: false,
+          rationale: "Falso. O regulamento isenta a escola. A gestão e o fecho (cadeado) são da inteira responsabilidade do aluno."
+        },
+        {
+          type: "multiple-choice",
+          number: 15,
+          question: "O que deve o aluno fazer obrigatoriamente à entrada da portaria da escola?",
+          options: [
+            { id: "A", text: "Apresentar as notas ao segurança." },
+            { id: "B", text: "Apresentar o Cartão de Estudante atualizado." },
+            { id: "C", text: "Pagar uma taxa de acesso diário." },
+            { id: "D", text: "Esperar pelo toque de entrada do professor." }
+          ],
+          correctAnswer: "B",
+          rationale: "O Cartão de Estudante é a identificação interna que garante pertencer à comunidade daquele agrupamento."
+        },
+        {
+          type: "checkbox",
+          number: 16,
+          question: "Para o bom funcionamento do Refeitório escolar, o que é exigido aos alunos? (Selecione as corretas)",
+          options: [
+            { id: "A", text: "A refeição deve ser marcada previamente." },
+            { id: "B", text: "Comer com pressa e não limpar o tabuleiro." },
+            { id: "C", text: "Respeitar a fila sem 'passar à frente'." },
+            { id: "D", text: "O Diretor de Turma faz as marcações por eles." }
+          ],
+          correctAnswers: ["A", "C"],
+          rationale: "A marcação prévia evita o desperdício alimentar, e o respeito pela fila promove o civismo no espaço."
+        },
+        {
+          type: "true-false",
+          number: 17,
+          question: "O acesso à rede Wi-Fi da Escola pelos alunos destina-se principalmente a descarregar jogos e utilizar redes sociais livremente.",
+          correctAnswer: false,
+          rationale: "Falso. Destina-se a fins educativos, pedagógicos e de pesquisa previamente autorizada."
+        },
+        {
+          type: "multiple-choice",
+          number: 18,
+          question: "Como devem os alunos proceder perante situações de Cyberbullying na escola?",
+          options: [
+            { id: "A", text: "Responder aos insultos com a mesma agressividade." },
+            { id: "B", text: "Esconder o problema por medo e vergonha." },
+            { id: "C", text: "Apagar todas as provas para se esquecerem." },
+            { id: "D", text: "Reportar de imediato as situações a um adulto de confiança (Professor, Diretor de Turma)." }
+          ],
+          correctAnswer: "D",
+          rationale: "A escola aplica 'Tolerância Zero' face ao bullying e necessita de denúncias para atuar."
+        },
+        {
+          type: "matching",
+          number: 19,
+          question: "Associe as ações esperadas no final de uma aula (toque de saída):",
+          left: [
+            { id: "L1", text: "A indicação do professor" },
+            { id: "L2", text: "O lixo escolar" },
+            { id: "L3", text: "A cadeira do aluno" }
+          ],
+          right: [
+            { id: "R1", text: "Deve ser colocada arrumada sob a mesa" },
+            { id: "R2", text: "Deve ser aguardada antes de sair" },
+            { id: "R3", text: "Deve ser depositado no caixote correspondente" }
+          ],
+          correctPairs: { "L1": "R2", "L2": "R3", "L3": "R1" },
+          rationale: "A gestão do fim da aula pertence ao professor e o asseio da sala é dever dos alunos."
+        },
+        {
+          type: "true-false",
+          number: 20,
+          question: "A falta sistemática de material escolar não tem qualquer consequência porque o que importa é a presença física.",
+          correctAnswer: false,
+          rationale: "Falso. Dá origem a 'Falta de Material' (disciplinar), que afeta o comportamento e, consequentemente, a avaliação."
+        },
+        {
+          type: "multiple-choice",
+          number: 21,
+          question: "Nas aulas de Educação Física, o uso de equipamento desportivo apropriado (t-shirt, calções/fato de treino e sapatilhas) é:",
+          options: [
+            { id: "A", text: "Opcional, dependendo da moda do aluno." },
+            { id: "B", text: "Proibido, por imposição do ministério." },
+            { id: "C", text: "Obrigatório, por questões de higiene, segurança e mobilidade." },
+            { id: "D", text: "Recomendado apenas nos dias de chuva." }
+          ],
+          correctAnswer: "C",
+          rationale: "O vestuário desportivo previne lesões e é a farda básica de trabalho na disciplina."
+        },
+        {
+          type: "checkbox",
+          number: 22,
+          question: "Relativamente a agressões físicas e verbais no recinto escolar: (Selecione as corretas)",
+          options: [
+            { id: "A", text: "São tratadas como infrações muito graves." },
+            { id: "B", text: "São toleradas em forma de 'brincadeira' no recreio." },
+            { id: "C", text: "Ficam sujeitas a rigorosos processos disciplinares." },
+            { id: "D", text: "São ignoradas pela Direção." }
+          ],
+          correctAnswers: ["A", "C"],
+          rationale: "A integridade física e moral é um direito absoluto e a sua violação é uma infração grave no Estatuto do Aluno."
+        },
+        {
+          type: "true-false",
+          number: 23,
+          question: "Se um aluno for detetado a realizar Plágio num trabalho de avaliação, o trabalho é anulado e avaliado negativamente.",
+          correctAnswer: true,
+          rationale: "Verdadeiro. A honestidade escolar é um pilar da avaliação e o plágio (cópia) é fortemente penalizado."
+        },
+        {
+          type: "multiple-choice",
+          number: 24,
+          question: "O atendimento de Pais e Encarregados de Educação pelo Diretor de Turma deve ocorrer...",
+          options: [
+            { id: "A", text: "À porta da escola, no final do dia." },
+            { id: "B", text: "Em qualquer momento em que o EE apareça." },
+            { id: "C", text: "Durante a hora de atendimento específica, marcada no horário do professor." },
+            { id: "D", text: "Apenas e exclusivamente no final do ano letivo." }
+          ],
+          correctAnswer: "C",
+          rationale: "Garante a privacidade e o foco necessários, sem perturbar o normal funcionamento das aulas."
+        },
+        {
+          type: "true-false",
+          number: 25,
+          question: "O Quadro de Valor ou Quadro de Excelência existe para expor e punir publicamente os alunos com piores notas.",
+          correctAnswer: false,
+          rationale: "Falso. Existe exatamente para o oposto: valorizar e incentivar o mérito académico e as atitudes de excelência cívica."
+        },
+        {
+          type: "multiple-choice",
+          number: 26,
+          question: "Para se ausentar da escola durante o intervalo, um aluno menor (3º Ciclo) tem de:",
+          options: [
+            { id: "A", text: "Sair em grupo com os amigos mais velhos." },
+            { id: "B", text: "Ter autorização expressa documentada (ex: cartão com banda de saída livre) assinada pelos Pais." },
+            { id: "C", text: "Pedir ao segurança que olhe por ele na rua." },
+            { id: "D", text: "Ele não pode sair em nenhuma circunstância, mesmo com autorização." }
+          ],
+          correctAnswer: "B",
+          rationale: "A escola tem o dever legal de guarda. O aluno menor só pode sair com consentimento explícito pré-estabelecido pelos EE."
+        },
+        {
+          type: "checkbox",
+          number: 27,
+          question: "Se um aluno adoecer subitamente durante uma aula, como deve proceder? (Selecione as corretas)",
+          options: [
+            { id: "A", text: "Avisar imediatamente o professor." },
+            { id: "B", text: "Esconder-se para ninguém ver que está doente." },
+            { id: "C", text: "Pegar na mochila e fugir para casa sem dizer nada." },
+            { id: "D", text: "Dirigir-se (acompanhado) à Portaria/Primeiros Socorros." }
+          ],
+          correctAnswers: ["A", "D"],
+          rationale: "É o procedimento de segurança básico. O professor gere a sala e a portaria contacta a família com meios adequados."
+        },
+        {
+          type: "multiple-choice",
+          number: 28,
+          question: "Que postura é esperada do aluno relativamente a todo o Pessoal Não Docente (Assistentes Operacionais e Técnicos)?",
+          options: [
+            { id: "A", text: "Ignorá-los porque eles não atribuem notas no final do ano." },
+            { id: "B", text: "Dar ordens aos mesmos, uma vez que são trabalhadores da escola." },
+            { id: "C", text: "Respeito, urbanidade e cooperação, pois são membros essenciais da comunidade educativa." },
+            { id: "D", text: "Respeitá-los apenas se o Diretor estiver perto a observar." }
+          ],
+          correctAnswer: "C",
+          rationale: "A escola é uma comunidade e o respeito por todos os profissionais que a mantêm a funcionar é um dever do aluno."
+        },
+        {
+          type: "true-false",
+          number: 29,
+          question: "A Associação de Estudantes (AE) tem o poder legal de alterar as datas das férias do Natal ou despedir professores.",
+          correctAnswer: false,
+          rationale: "Falso. O papel da AE é representar os alunos, dinamizar desporto/cultura e dar voz aos problemas, e não alterar a lei e a gestão."
+        },
+        {
+          type: "multiple-choice",
+          number: 30,
+          question: "Qual é a antecedência mínima recomendada para um professor solicitar a impressão de materiais na reprografia?",
+          options: [
+            { id: "A", text: "10 Minutos antes." },
+            { id: "B", text: "24 Horas." },
+            { id: "C", text: "1 Semana inteira." },
+            { id: "D", text: "Feitas na hora." }
+          ],
+          correctAnswer: "B",
+          rationale: "As 24 horas permitem ao assistente operacional organizar o serviço para todos os docentes e garantir o material a tempo."
+        }
+      ]
+    };
+
+    // ESTADO DA APLICAÇÃO
+    let currentScreen = 'start'; 
+    let currentQuestionIndex = 0;
+    let score = 0;
+    
+    // Variáveis de submissão (dependem do tipo da questão)
+    let isAnswered = false;
+    let selectedOption = null;       // Usado em MC e T/F
+    let selectedCheckboxes = [];     // Usado em Checkbox
+    let selectedMatches = {};        // Usado em Matching { L1: "R2", ... }
+
+    // NAVEGAÇÃO E LÓGICA PRINCIPAL
+    function startGame() {
+      currentScreen = 'quiz';
+      currentQuestionIndex = 0;
+      score = 0;
+      resetQuestionState();
+      render();
+    }
+
+    function resetQuestionState() {
+      isAnswered = false;
+      selectedOption = null;
+      selectedCheckboxes = [];
+      selectedMatches = {};
+    }
+
+    function nextQuestion() {
+      if (currentQuestionIndex < quizData.questions.length - 1) {
+        currentQuestionIndex++;
+        resetQuestionState();
+        render();
+      } else {
+        currentScreen = 'results';
+        render();
+      }
+    }
+
+    // MANIPULAÇÃO DE RESPOSTAS
+    function handleMC(id) {
+      if (isAnswered) return;
+      selectedOption = id;
+      validateAnswer();
+    }
+
+    function handleTF(value) {
+      if (isAnswered) return;
+      selectedOption = value;
+      validateAnswer();
+    }
+
+    function toggleCheckbox(id) {
+      if (isAnswered) return;
+      if (selectedCheckboxes.includes(id)) {
+        selectedCheckboxes = selectedCheckboxes.filter(val => val !== id);
+      } else {
+        selectedCheckboxes.push(id);
+      }
+      render(); // Apenas atualiza a UI, não submete
+    }
+
+    function updateMatch(leftId, rightId) {
+      if (isAnswered) return;
+      selectedMatches[leftId] = rightId;
+      render();
+    }
+
+    // VALIDAÇÃO
+    function validateAnswer() {
+      if (isAnswered) return;
+      const q = quizData.questions[currentQuestionIndex];
+      let isCorrect = false;
+
+      if (q.type === 'multiple-choice') {
+        isCorrect = (selectedOption === q.correctAnswer);
+      } 
+      else if (q.type === 'true-false') {
+        isCorrect = (selectedOption === q.correctAnswer);
+      } 
+      else if (q.type === 'checkbox') {
+        // Verificar se tem exatamente o tamanho correto e se todos batem certo
+        if (selectedCheckboxes.length === q.correctAnswers.length &&
+            selectedCheckboxes.every(val => q.correctAnswers.includes(val))) {
+          isCorrect = true;
+        }
+      } 
+      else if (q.type === 'matching') {
+        // Verificar se todos os pares definidos estão corretos
+        const pairsCount = Object.keys(q.correctPairs).length;
+        const matchesCount = Object.keys(selectedMatches).length;
+        if (matchesCount === pairsCount) {
+          isCorrect = Object.keys(q.correctPairs).every(leftId => selectedMatches[leftId] === q.correctPairs[leftId]);
+        }
+      }
+
+      if (isCorrect) score++;
+      isAnswered = true;
+      render();
+    }
+
+    // RENDERIZADORES DE ECRÃS
+    function renderStartScreen() {
+      return `
+        <div class="w-full max-w-xl mx-auto bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100 fade-in">
+          <div class="bg-gradient-to-r from-blue-600 to-indigo-700 p-10 text-center text-white">
+            <div class="flex justify-center mb-6 opacity-90">
+              <i data-lucide="graduation-cap" class="w-20 h-20"></i>
+            </div>
+            <h1 class="text-3xl font-extrabold mb-3">${quizData.title}</h1>
+            <p class="text-blue-100 text-lg">Formatos Múltiplos • Validação Dinâmica</p>
+          </div>
+          <div class="p-8 text-center bg-white">
+            <div class="flex justify-center gap-6 mb-8 text-slate-500">
+              <div class="flex flex-col items-center"><i data-lucide="list" class="mb-1 text-indigo-500"></i><span class="text-xs font-bold">ESCOLHAS</span></div>
+              <div class="flex flex-col items-center"><i data-lucide="check-square" class="mb-1 text-green-500"></i><span class="text-xs font-bold">CAIXAS</span></div>
+              <div class="flex flex-col items-center"><i data-lucide="arrow-left-right" class="mb-1 text-amber-500"></i><span class="text-xs font-bold">PARES</span></div>
+              <div class="flex flex-col items-center"><i data-lucide="toggle-left" class="mb-1 text-rose-500"></i><span class="text-xs font-bold">V/F</span></div>
+            </div>
+            <button onclick="startGame()" class="w-full py-4 px-6 bg-slate-900 hover:bg-black text-white text-lg font-bold rounded-2xl transition-all flex items-center justify-center gap-3 shadow-lg hover:-translate-y-1">
+              <i data-lucide="play-circle" class="w-6 h-6"></i> Iniciar Desafio (30 Qs)
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderResultsScreen() {
+      const percentage = Math.round((score / quizData.totalQuestions) * 100);
+      let feedbackMsg = "Pode melhorar!";
+      let colorClass = "text-amber-500";
+      
+      if (percentage >= 90) { feedbackMsg = "Excelente! Domina totalmente o regulamento."; colorClass = "text-green-500"; }
+      else if (percentage >= 70) { feedbackMsg = "Bom trabalho! Conhecimento sólido."; colorClass = "text-blue-500"; }
+      else if (percentage < 50) { colorClass = "text-red-500"; }
+
+      return `
+        <div class="w-full max-w-md mx-auto bg-white rounded-3xl shadow-xl p-8 text-center border border-slate-100 fade-in py-10">
+          <div class="w-24 h-24 mx-auto bg-slate-50 rounded-full flex items-center justify-center mb-6 shadow-inner">
+            <i data-lucide="award" class="w-12 h-12 ${colorClass}"></i>
+          </div>
+          <h2 class="text-3xl font-black mb-2 text-slate-800">Quiz Concluído!</h2>
+          <p class="text-slate-500 mb-8 font-medium">${feedbackMsg}</p>
+
+          <div class="bg-slate-50 rounded-2xl p-6 mb-8 border border-slate-100">
+            <div class="text-6xl font-black ${colorClass} mb-2 tracking-tighter">${percentage}%</div>
+            <p class="text-slate-600 font-bold uppercase tracking-wide text-sm">Acertos: ${score} / ${quizData.totalQuestions}</p>
+          </div>
+
+          <button onclick="startGame()" class="w-full py-4 px-6 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-colors flex items-center justify-center gap-2 shadow-md">
+            <i data-lucide="rotate-ccw" class="w-5 h-5"></i> Reiniciar
+          </button>
+        </div>
+      `;
+    }
+
+    // Geração de Interface Específica por Tipo de Questão
+    function generateMCUI(q) {
+      return q.options.map(opt => {
+        const isCorrect = opt.id === q.correctAnswer;
+        const isSelected = selectedOption === opt.id;
+        let btnClass = "w-full text-left p-4 rounded-xl border-2 flex gap-4 items-center option-btn ";
+        let icon = '';
+
+        if (!isAnswered) {
+          btnClass += "border-slate-200 hover:border-indigo-400 hover:bg-indigo-50 bg-white cursor-pointer";
+        } else {
+          btnClass += "cursor-default ";
+          if (isCorrect) { btnClass += "border-green-500 bg-green-50"; icon = 'check-circle-2'; } 
+          else if (isSelected && !isCorrect) { btnClass += "border-red-400 bg-red-50"; icon = 'x-circle'; } 
+          else { btnClass += "border-slate-100 bg-slate-50 opacity-60"; }
+        }
+
+        return `
+          <button ${isAnswered ? 'disabled' : ''} onclick="handleMC('${opt.id}')" class="${btnClass}">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 ${!isAnswered ? 'bg-slate-100 text-slate-500' : (isCorrect ? 'bg-green-200 text-green-700' : (isSelected ? 'bg-red-200 text-red-700' : 'bg-slate-200 text-slate-400'))}">${opt.id}</div>
+            <span class="font-medium text-slate-700 flex-grow">${opt.text}</span>
+            ${icon ? `<i data-lucide="${icon}" class="w-6 h-6 flex-shrink-0 ${isCorrect ? 'text-green-600' : 'text-red-500'}"></i>` : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function generateTrueFalseUI(q) {
+      const isSelectedTrue = selectedOption === true;
+      const isSelectedFalse = selectedOption === false;
+      const isTrueCorrect = q.correctAnswer === true;
+      
+      const getClasses = (val) => {
+        let cls = "py-6 px-4 rounded-2xl border-2 font-bold text-lg flex flex-col items-center gap-3 transition-all option-btn ";
+        const isCorrect = q.correctAnswer === val;
+        const isSelected = selectedOption === val;
+
+        if (!isAnswered) {
+          cls += "border-slate-200 hover:-translate-y-1 hover:shadow-md bg-white text-slate-600 ";
+          cls += val ? "hover:border-green-400 hover:text-green-600" : "hover:border-red-400 hover:text-red-600";
+        } else {
+          cls += "cursor-default ";
+          if (isCorrect) cls += "border-green-500 bg-green-50 text-green-700";
+          else if (isSelected && !isCorrect) cls += "border-red-400 bg-red-50 text-red-700";
+          else cls += "border-slate-100 bg-slate-50 text-slate-400 opacity-50";
+        }
+        return cls;
+      };
+
+      return `
+        <div class="grid grid-cols-2 gap-4 mt-6">
+          <button ${isAnswered ? 'disabled' : ''} onclick="handleTF(true)" class="${getClasses(true)}">
+            <i data-lucide="thumbs-up" class="w-8 h-8"></i> VERDADEIRO
+          </button>
+          <button ${isAnswered ? 'disabled' : ''} onclick="handleTF(false)" class="${getClasses(false)}">
+            <i data-lucide="thumbs-down" class="w-8 h-8"></i> FALSO
+          </button>
+        </div>
+      `;
+    }
+
+    function generateCheckboxUI(q) {
+      const items = q.options.map(opt => {
+        const isChecked = selectedCheckboxes.includes(opt.id);
+        const isCorrect = q.correctAnswers.includes(opt.id);
+        
+        let cls = "w-full text-left p-4 rounded-xl border-2 flex gap-4 items-center transition-colors ";
+        let iconBox = '';
+
+        if (!isAnswered) {
+          cls += isChecked ? "border-indigo-500 bg-indigo-50" : "border-slate-200 bg-white hover:border-indigo-300";
+          iconBox = `<div class="w-6 h-6 rounded border-2 flex items-center justify-center flex-shrink-0 ${isChecked ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300'}"><i data-lucide="check" class="w-4 h-4 ${isChecked ? 'opacity-100' : 'opacity-0'}"></i></div>`;
+        } else {
+          cls += "cursor-default ";
+          if (isCorrect) {
+             cls += isChecked ? "border-green-500 bg-green-50" : "border-amber-400 bg-amber-50"; 
+             iconBox = `<div class="w-6 h-6 rounded flex items-center justify-center flex-shrink-0 bg-green-600 text-white"><i data-lucide="check" class="w-4 h-4"></i></div>`;
+          } else {
+             cls += isChecked ? "border-red-400 bg-red-50" : "border-slate-100 bg-slate-50 opacity-60";
+             iconBox = `<div class="w-6 h-6 rounded flex items-center justify-center flex-shrink-0 ${isChecked ? 'bg-red-500 text-white' : 'border-2 border-slate-200'}"><i data-lucide="${isChecked ? 'x' : ''}" class="w-4 h-4"></i></div>`;
+          }
+        }
+
+        return `
+          <button ${isAnswered ? 'disabled' : ''} onclick="toggleCheckbox('${opt.id}')" class="${cls}">
+            ${iconBox}
+            <span class="font-medium text-slate-700">${opt.text}</span>
+            ${isAnswered && !isCorrect && isChecked ? `<span class="ml-auto text-xs font-bold text-red-500 uppercase">Incorreto</span>` : ''}
+            ${isAnswered && isCorrect && !isChecked ? `<span class="ml-auto text-xs font-bold text-amber-600 uppercase">Faltou esta</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      const btnHTML = !isAnswered ? `
+        <button onclick="validateAnswer()" class="mt-4 w-full py-4 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl transition-colors shadow-md flex items-center justify-center gap-2">
+           <i data-lucide="shield-check" class="w-5 h-5"></i> Validar Escolhas
+        </button>
+      ` : '';
+
+      return `<div class="space-y-3">${items}</div>${btnHTML}`;
+    }
+
+    function generateMatchingUI(q) {
+      const items = q.left.map(leftItem => {
+        const selectedRightId = selectedMatches[leftItem.id] || "";
+        const isMatchedCorrectly = isAnswered && selectedRightId === q.correctPairs[leftItem.id];
+        const isMatchedIncorrectly = isAnswered && selectedRightId !== q.correctPairs[leftItem.id];
+        
+        let selectClass = "flex-1 border p-3 rounded-lg bg-white outline-none font-medium transition-colors ";
+        
+        if (isAnswered) {
+           selectClass += isMatchedCorrectly ? "border-green-500 text-green-700 bg-green-50" : "border-red-400 text-red-700 bg-red-50";
+        } else {
+           selectClass += "border-slate-300 focus:border-indigo-500 cursor-pointer";
+        }
+
+        const optionsHTML = q.right.map(rightItem => `
+          <option value="${rightItem.id}" ${selectedRightId === rightItem.id ? 'selected' : ''}>${rightItem.text}</option>
+        `).join('');
+
+        return `
+          <div class="flex flex-col sm:flex-row gap-2 sm:items-center bg-slate-50 p-4 rounded-xl border ${isAnswered ? (isMatchedCorrectly ? 'border-green-200' : 'border-red-200') : 'border-slate-200'}">
+            <div class="flex-1 font-bold text-slate-700 flex items-center gap-2">
+               <div class="w-2 h-2 rounded-full ${isAnswered ? (isMatchedCorrectly ? 'bg-green-500' : 'bg-red-500') : 'bg-slate-400'}"></div>
+               ${leftItem.text}
+            </div>
+            <i data-lucide="arrow-right" class="hidden sm:block text-slate-300 w-5 h-5 mx-2"></i>
+            <select ${isAnswered ? 'disabled' : ''} onchange="updateMatch('${leftItem.id}', this.value)" class="${selectClass}">
+               <option value="" disabled selected>Selecione a correspondência...</option>
+               ${optionsHTML}
+            </select>
+          </div>
+        `;
+      }).join('');
+
+      const btnHTML = !isAnswered ? `
+        <button onclick="validateAnswer()" class="mt-6 w-full py-4 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl transition-colors shadow-md flex items-center justify-center gap-2">
+           <i data-lucide="link" class="w-5 h-5"></i> Validar Pares
+        </button>
+      ` : '';
+
+      return `<div class="space-y-3 flex flex-col">${items}</div>${btnHTML}`;
+    }
+
+
+    function renderQuizScreen() {
+      const q = quizData.questions[currentQuestionIndex];
+      let optionsUI = '';
+
+      if (q.type === 'multiple-choice') optionsUI = generateMCUI(q);
+      else if (q.type === 'true-false') optionsUI = generateTrueFalseUI(q);
+      else if (q.type === 'checkbox') optionsUI = generateCheckboxUI(q);
+      else if (q.type === 'matching') optionsUI = generateMatchingUI(q);
+
+      // Ícone dinâmico do tipo de pergunta
+      let typeIcon = "list";
+      let typeText = "Escolha a opção correta";
+      if (q.type === 'true-false') { typeIcon = "toggle-left"; typeText = "Verdadeiro ou Falso?"; }
+      if (q.type === 'checkbox') { typeIcon = "check-square"; typeText = "Múltiplas corretas possíveis"; }
+      if (q.type === 'matching') { typeIcon = "arrow-left-right"; typeText = "Faça a correspondência"; }
+
+      let rationaleHtml = '';
+      if (isAnswered) {
+        
+        // Verifica se acertou totalmente para o cabeçalho
+        let isTotalCorrect = false;
+        if (q.type === 'multiple-choice' || q.type === 'true-false') {
+           isTotalCorrect = (selectedOption === q.correctAnswer);
+        } else if (q.type === 'checkbox') {
+           isTotalCorrect = (selectedCheckboxes.length === q.correctAnswers.length && selectedCheckboxes.every(val => q.correctAnswers.includes(val)));
+        } else if (q.type === 'matching') {
+           isTotalCorrect = Object.keys(q.correctPairs).every(leftId => selectedMatches[leftId] === q.correctPairs[leftId]);
+        }
+
+        const headerColor = isTotalCorrect ? "text-green-600 bg-green-100" : "text-red-600 bg-red-100";
+        const headerIcon = isTotalCorrect ? "check-circle" : "x-octagon";
+        const headerText = isTotalCorrect ? "Correto!" : "Incorreto";
+
+        // HTML Adicional de Correção para Matching se estiver errado
+        let correctiveHtml = '';
+        if (!isTotalCorrect && q.type === 'matching') {
+           correctiveHtml = `<div class="mt-4 p-4 border border-blue-200 bg-blue-50 rounded-xl text-sm text-blue-800">
+             <strong class="block mb-2">Correspondências Corretas:</strong>
+             <ul class="list-disc pl-5 space-y-1">
+               ${Object.keys(q.correctPairs).map(lid => {
+                  return `<li><b>${q.left.find(l=>l.id===lid).text}</b> ➔ ${q.right.find(r=>r.id===q.correctPairs[lid]).text}</li>`
+               }).join('')}
+             </ul>
+           </div>`;
+        }
+
+        rationaleHtml = `
+          <div class="bg-white border-t border-slate-100 p-6 sm:p-8 fade-in">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="flex items-center gap-2 px-3 py-1 rounded-full font-bold ${headerColor} text-sm">
+                <i data-lucide="${headerIcon}" class="w-4 h-4"></i> ${headerText}
+              </div>
+            </div>
+            
+            <p class="text-slate-700 leading-relaxed font-medium bg-slate-50 p-4 rounded-xl border border-slate-100">
+               <i data-lucide="info" class="w-5 h-5 inline text-indigo-400 mb-1 mr-1"></i>
+               ${q.rationale}
+            </p>
+
+            ${correctiveHtml}
+
+            <div class="flex justify-end mt-6">
+              <button onclick="nextQuestion()" class="py-4 px-8 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-transform flex items-center gap-2 shadow-lg hover:shadow-indigo-300 hover:-translate-y-0.5">
+                ${currentQuestionIndex < quizData.questions.length - 1 ? 'Próxima Pergunta' : 'Ver Resultados'}
+                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="w-full max-w-3xl mx-auto fade-in py-8">
+          <header class="flex items-center justify-between mb-6">
+            <div>
+              <p class="text-sm text-slate-500 font-bold tracking-widest uppercase mb-1">Questão ${currentQuestionIndex + 1} de ${quizData.totalQuestions}</p>
+              <div class="w-full bg-slate-200 rounded-full h-2 mb-2 w-48">
+                 <div class="bg-indigo-600 h-2 rounded-full" style="width: ${((currentQuestionIndex) / quizData.totalQuestions) * 100}%"></div>
+              </div>
+            </div>
+            <div class="bg-white text-slate-800 font-bold px-4 py-2 rounded-xl shadow-sm border border-slate-100 flex items-center gap-2">
+              <i data-lucide="star" class="w-5 h-5 text-amber-500"></i> ${score} Pts
+            </div>
+          </header>
+
+          <div class="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden mb-6">
+            <div class="p-6 sm:p-8">
+              
+              <div class="flex items-center gap-2 text-indigo-500 bg-indigo-50 px-3 py-1.5 rounded-lg w-max mb-6 font-semibold text-sm">
+                 <i data-lucide="${typeIcon}" class="w-4 h-4"></i> ${typeText}
+              </div>
+
+              <h2 class="text-xl sm:text-2xl font-bold leading-snug mb-8 text-slate-800">${q.question}</h2>
+
+              <div class="space-y-4">
+                ${optionsUI}
+              </div>
+            </div>
+            ${rationaleHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    // MAIN RENDER
+    function render() {
+      const root = document.getElementById('app-root');
+      if (currentScreen === 'start') {
+        root.innerHTML = renderStartScreen();
+      } else if (currentScreen === 'quiz') {
+        root.innerHTML = renderQuizScreen();
+      } else if (currentScreen === 'results') {
+        root.innerHTML = renderResultsScreen();
+      }
+      
+      // Reinjetar Ícones depois do DOM renderizar
+      if(window.lucide) { lucide.createIcons(); }
+    }
+
+    // BOOT
+    window.onload = render;
+  </script>
+</body>
+</html>
